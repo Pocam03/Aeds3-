@@ -373,10 +373,13 @@ Pacote: `int` com a quantidade de arquivos e, para cada arquivo, o caminho relat
 
 ### 15.3 Restauração
 
-1. Lê o backup, confere a assinatura e a versão, descompacta e confere o CRC32. Se qualquer verificação falhar, **nada é alterado em disco**.
-2. Grava cada arquivo do pacote na pasta `dados/`, sobrescrevendo no lugar (`RandomAccessFile.setLength(0)` seguido de `write`).
-3. Remove os arquivos de `dados/` que não existiam no momento do backup, para que a pasta fique idêntica à da época do backup.
-4. Recria a tela do administrador. Os DAOs guardam estado em memória (por exemplo, o diretório do hash extensível) e por isso precisam reabrir os arquivos restaurados.
+1. A tela fecha todos os DAOs (`close()`), liberando os arquivos abertos. No Windows, um arquivo aberto não pode ser apagado, e o passo 4 precisa apagar arquivos.
+2. Lê o backup, confere a assinatura e a versão, descompacta e confere o CRC32. Se qualquer verificação falhar, **nada é alterado em disco**.
+3. Grava cada arquivo do pacote na pasta `dados/`, sobrescrevendo no lugar (`RandomAccessFile.setLength(0)` seguido de `write`).
+4. Remove os arquivos de `dados/` que não existiam no momento do backup, para que a pasta fique idêntica à da época do backup.
+5. Recria a tela do administrador, mesmo que a restauração tenha falhado, porque os DAOs antigos já foram fechados. Os novos DAOs reabrem os arquivos restaurados.
+
+As janelas também fecham seus DAOs ao serem fechadas pelo botão **Voltar**.
 
 Na interface, as duas operações ficam no menu **Backup** da tela do Admin ("Fazer backup (LZW)..." e "Restaurar backup..."). Ao terminar o backup, o sistema mostra o tamanho original, o tamanho compactado e a taxa de redução.
 

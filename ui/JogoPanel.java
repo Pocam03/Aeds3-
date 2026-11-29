@@ -1,21 +1,25 @@
 package ui;
 
+import java.awt.*;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
 import model.Jogo;
 import model.JogoDAO;
 import model.PedidoJogo;
 import model.PedidoJogoDAO;
-
-import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
-import java.awt.*;
-import java.util.ArrayList;
-import java.util.List;
 
 public class JogoPanel extends JPanel {
     private final JogoDAO jogoDAO;
     private final PedidoJogoDAO pedidoJogoDAO;
     private final DefaultTableModel modeloTabela;
     private final JTable tabela;
+
+    // Libera os arquivos abertos pelos DAOs deste painel.
+    public void fechar() {
+        UiUtil.fechar(jogoDAO, pedidoJogoDAO);
+    }
 
     public JogoPanel() throws Exception {
         jogoDAO = new JogoDAO();
@@ -197,8 +201,8 @@ public class JogoPanel extends JPanel {
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
         if (opcao != JOptionPane.OK_OPTION) return;
 
-        String padrao = campoPadrao.getText();
-        if (padrao.trim().isEmpty()) {
+        String padrao = campoPadrao.getText().trim(); // espaço sobrando nas pontas impediria o casamento
+        if (padrao.isEmpty()) {
             UiUtil.erro(this, "Padrão vazio", "Digite o texto a ser procurado.");
             return;
         }

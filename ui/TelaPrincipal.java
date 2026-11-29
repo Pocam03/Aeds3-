@@ -1,23 +1,31 @@
 package ui;
 
-import model.Backup;
-
-import javax.swing.*;
-import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
 import java.io.File;
+import javax.swing.*;
+import javax.swing.filechooser.FileNameExtensionFilter;
+import model.Backup;
 
 public class TelaPrincipal extends JFrame {
+    private final ClientePanel painelClientes;
+    private final JogoPanel painelJogos;
+    private final CupomPanel painelCupons;
+    private final PedidoPanel painelPedidos;
 
     public TelaPrincipal() throws Exception {
         super("Loja de Jogos — Admin");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
+        painelClientes = new ClientePanel();
+        painelJogos = new JogoPanel();
+        painelCupons = new CupomPanel();
+        painelPedidos = new PedidoPanel(true);
+
         JTabbedPane abas = new JTabbedPane();
-        abas.addTab("Clientes", new ClientePanel());
-        abas.addTab("Jogos", new JogoPanel());
-        abas.addTab("Cupons", new CupomPanel());
-        abas.addTab("Pedidos", new PedidoPanel(true));
+        abas.addTab("Clientes", painelClientes);
+        abas.addTab("Jogos", painelJogos);
+        abas.addTab("Cupons", painelCupons);
+        abas.addTab("Pedidos", painelPedidos);
 
         setJMenuBar(criarMenuBackup());
         setLayout(new BorderLayout());
@@ -25,6 +33,20 @@ public class TelaPrincipal extends JFrame {
         add(UiUtil.barraVoltar(this), BorderLayout.SOUTH);
         setMinimumSize(new Dimension(820, 520));
         setLocationRelativeTo(null);
+    }
+
+    // Ao fechar a janela (Voltar, restauração), libera os arquivos abertos pelos DAOs.
+    @Override
+    public void dispose() {
+        fecharDados();
+        super.dispose();
+    }
+
+    private void fecharDados() {
+        painelClientes.fechar();
+        painelJogos.fechar();
+        painelCupons.fechar();
+        painelPedidos.fechar();
     }
 
     private JMenuBar criarMenuBackup() {
@@ -85,20 +107,23 @@ public class TelaPrincipal extends JFrame {
             return;
         }
 
+        // Fecha os arquivos antes de mexer no disco: no Windows um arquivo
+        // aberto não pode ser apagado, e a restauração precisa remover os
+        // arquivos criados depois do backup.
+        fecharDados();
         try {
             Backup.Resultado r = Backup.restaurar(origem);
             UiUtil.info(this, "Restauração concluída", String.format(
                     "%d arquivos restaurados (%d bytes).%nA tela será recarregada com os dados restaurados.",
                     r.quantidadeArquivos, r.bytesOriginais));
         } catch (Backup.RestauracaoParcialException ex) {
-            UiUtil.erro(this, "Restauração incompleta", ex); // disco já mudou: recarrega mesmo assim
+            UiUtil.erro(this, "Restauração incompleta", ex); // disco já mudou
         } catch (Exception ex) {
             UiUtil.erro(this, "Erro ao restaurar backup", ex); // nada foi alterado em disco
-            return;
         }
 
-        // os DAOs guardam estado em memória (ex.: diretório do hash extensível),
-        // então a tela é recriada para que eles reabram os arquivos restaurados
+        // Em qualquer caso a tela é recriada: os DAOs desta já foram fechados e,
+        // se a restauração ocorreu, os novos reabrem os arquivos restaurados.
         dispose();
         try {
             new TelaPrincipal().setVisible(true);

@@ -30,6 +30,21 @@ public class UiUtil {
         JOptionPane.showMessageDialog(pai, painel, titulo, JOptionPane.PLAIN_MESSAGE);
     }
 
+    /**
+     * Fecha os DAOs (e os arquivos que eles mantêm abertos). Tenta fechar
+     * todos mesmo que algum falhe: um arquivo esquecido aberto impede, no
+     * Windows, que a restauração do backup o apague.
+     */
+    public static void fechar(AutoCloseable... recursos) {
+        for (AutoCloseable r : recursos) {
+            try {
+                if (r != null) r.close();
+            } catch (Exception ignorada) {
+                // fechar de novo um arquivo já fechado, ou falhar ao fechar, não tem o que tratar aqui
+            }
+        }
+    }
+
     public static boolean confirmar(Component pai, String mensagem) {
         return JOptionPane.showConfirmDialog(pai, mensagem, "Confirmação", JOptionPane.YES_NO_OPTION)
                 == JOptionPane.YES_OPTION;

@@ -4,7 +4,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Comparator;
 
-public class JogoDAO {
+public class JogoDAO implements AutoCloseable {
     private static final int TAMANHO_BLOCO_ORDENACAO = 3; // pequeno de propósito, pra forçar várias passadas de intercalação
 
     private Arquivo<Jogo> arqJogos;
@@ -113,5 +113,12 @@ public class JogoDAO {
         arqJogos.ordenarPorIntercalacaoBalanceada(Comparator.comparing(Jogo::getPreco), TAMANHO_BLOCO_ORDENACAO);
         indiceId.limpar();
         arqJogos.reconstruirIndice(indiceId);
+    }
+
+    //Fecha os arquivos de dados e índices abertos por este DAO.
+    @Override
+    public void close() throws Exception {
+        arqJogos.close();
+        indiceId.close();
     }
 }

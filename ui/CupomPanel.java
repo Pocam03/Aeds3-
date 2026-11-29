@@ -1,16 +1,20 @@
 package ui;
 
-import model.Cupom;
-import model.CupomDAO;
-
+import java.awt.*;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
-import java.awt.*;
+import model.Cupom;
+import model.CupomDAO;
 
 public class CupomPanel extends JPanel {
     private final CupomDAO cupomDAO;
     private final DefaultTableModel modeloTabela;
     private final JTable tabela;
+
+    //Libera os arquivos abertos pelo DAO deste painel.
+    public void fechar() {
+        UiUtil.fechar(cupomDAO);
+    }
 
     public CupomPanel() throws Exception {
         cupomDAO = new CupomDAO();

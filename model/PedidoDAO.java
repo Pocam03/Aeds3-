@@ -6,7 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-public class PedidoDAO {
+public class PedidoDAO implements AutoCloseable {
     private Arquivo<Pedido> arqPedidos;
     private ClienteDAO clienteDAO;
     private JogoDAO jogoDAO;
@@ -200,5 +200,17 @@ public class PedidoDAO {
         }
 
         return sucesso;
+    }
+
+    // Fecha os arquivos de dados e índices abertos por este DAO
+    @Override
+    public void close() throws Exception {
+        arqPedidos.close();
+        indiceCliente.close();
+        indiceId.close();
+        clienteDAO.close();
+        jogoDAO.close();
+        cupomDAO.close();
+        pedidoJogoDAO.close();
     }
 }
