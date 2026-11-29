@@ -3,6 +3,7 @@ package view;
 import java.util.ArrayList;
 
 import model.Pedido;
+import model.PedidoJogo;
 
 public class PedidoView extends ConsoleView {
 
@@ -103,8 +104,8 @@ public class PedidoView extends ConsoleView {
         System.out.printf("Pedido incluído com sucesso. Total: R$ %.2f%n", total);
     }
 
-    public void exibirJogosAtuais(ArrayList<Integer> idJogos) {
-        exibirLinha("\nJogos atuais (IDs): " + idJogos);
+    public void exibirJogosAtuais(ArrayList<PedidoJogo> itens) {
+        exibirLinha("\nJogos atuais: " + itens);
     }
 
     public char lerAdicionarNovoJogo() {
@@ -120,7 +121,7 @@ public class PedidoView extends ConsoleView {
     }
 
     public void exibirJogoRemovido() {
-        exibirLinha("Jogo removido (se estava no pedido).");
+        exibirLinha("Uma unidade do jogo foi removida (se estava no pedido).");
     }
 
     public char lerAlterarCupom() {
