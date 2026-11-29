@@ -380,6 +380,29 @@ Pacote: `int` com a quantidade de arquivos e, para cada arquivo, o caminho relat
 
 Na interface, as duas operações ficam no menu **Backup** da tela do Admin ("Fazer backup (LZW)..." e "Restaurar backup..."). Ao terminar o backup, o sistema mostra o tamanho original, o tamanho compactado e a taxa de redução.
 
+## 16. Casamento de padrões (Fase IV)
+
+O grupo escolheu o **KMP (Knuth-Morris-Pratt)**. Os textos pesquisados (título e desenvolvedora dos jogos) e os padrões que o usuário digita são curtos. Nessa situação, os saltos do Boyer-Moore quase não aparecem, e o KMP é mais simples e garante O(n + m) em qualquer caso.
+
+### 16.1 Algoritmo (`model/KMP.java`)
+
+- **Tabela de falha:** `falha[j]` é o tamanho do maior prefixo próprio de `padrao[0..j]` que também é sufixo dele. Para `ababaca`, a tabela é `[0, 0, 1, 2, 3, 0, 1]`.
+- **Busca:** percorre o texto uma única vez. Quando ocorre uma divergência depois de `j` caracteres casados, a comparação continua em `falha[j-1]`, sem voltar no texto. Ao achar uma ocorrência, a busca continua do mesmo jeito, então ocorrências sobrepostas também são encontradas.
+- O padrão é pré-processado uma vez só, e o mesmo objeto `KMP` é usado para todos os registros.
+- Antes da busca, o texto e o padrão passam para minúsculas e perdem os acentos (`Ação` casa com `acao`).
+- Nenhuma função pronta de busca é usada (`indexOf`, `contains`, `matches`, regex). Todas as comparações são feitas caractere a caractere, e o algoritmo conta quantas fez.
+
+### 16.2 Integração
+
+`JogoDAO.pesquisarPorPadrao(padrao, campo)` percorre os jogos ativos de `jogos.db` e aplica o KMP ao campo escolhido (**Título** ou **Desenvolvedora**).
+
+Na aba **Jogos**, o botão **"Pesquisar texto (KMP)"**:
+1. pede o padrão e o campo;
+2. executa a pesquisa;
+3. mostra na tabela apenas os jogos que contêm o padrão, junto com o total de jogos encontrados, de jogos verificados e de comparações de caracteres.
+
+"Atualizar lista" volta a mostrar todos os jogos.
+
 ## Tecnologias utilizadas
 
 - Java 8 ou superior
@@ -404,7 +427,8 @@ Na interface, as duas operações ficam no menu **Backup** da tela do Admin ("Fa
 │   ├── Pedido.java e PedidoDAO.java
 │   ├── PedidoJogo.java e PedidoJogoDAO.java   # relacionamento N:N
 │   ├── LZW.java                   # compactação/descompactação LZW (Fase IV)
-│   └── Backup.java                # backup completo de dados/ num único .lzw e restauração
+│   ├── Backup.java                # backup completo de dados/ num único .lzw e restauração
+│   └── KMP.java                   # casamento de padrões Knuth-Morris-Pratt (Fase IV)
 ├── ui/                            # interface definitiva (Swing)
 │   ├── MainUI.java                # ponto de entrada: escolha de perfil
 │   ├── TelaPrincipal.java         # perfil Admin: 4 abas + menu Backup

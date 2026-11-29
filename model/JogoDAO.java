@@ -60,6 +60,47 @@ public class JogoDAO {
         return arqJogos.readAll();
     }
 
+    /** Campos textuais de Jogo em que a pesquisa por padrão pode ser feita. */
+    public enum CampoTexto {
+        TITULO("Título"), DESENVOLVEDORA("Desenvolvedora");
+
+        private final String rotulo;
+
+        CampoTexto(String rotulo) {
+            this.rotulo = rotulo;
+        }
+
+        @Override
+        public String toString() {
+            return rotulo;
+        }
+    }
+
+    /** Jogos encontrados e total de comparações de caracteres feitas pelo KMP. */
+    public static class ResultadoPesquisa {
+        public final ArrayList<Jogo> jogos = new ArrayList<>();
+        public long comparacoes = 0;
+        public int registrosVerificados = 0;
+    }
+
+    /**
+     * Pesquisa por padrão textual com o algoritmo KMP: percorre os jogos
+     * ativos de jogos.db e devolve os que contêm o padrão no campo escolhido,
+     * sem diferenciar maiúsculas/minúsculas nem acentos.
+     */
+    public ResultadoPesquisa pesquisarPorPadrao(String padrao, CampoTexto campo) throws Exception {
+        KMP kmp = new KMP(padrao, true); // tabela de falha calculada uma única vez
+        ResultadoPesquisa resultado = new ResultadoPesquisa();
+        for (Jogo jogo : arqJogos.readAll()) {
+            String texto = campo == CampoTexto.TITULO ? jogo.getTitulo() : jogo.getDesenvolvedora();
+            KMP.Resultado r = kmp.buscar(texto);
+            resultado.comparacoes += r.comparacoes;
+            resultado.registrosVerificados++;
+            if (r.encontrou()) resultado.jogos.add(jogo);
+        }
+        return resultado;
+    }
+
     /**
      * Ordena jogos.db pelo preço (ordenação externa por intercalação
      * balanceada). O arquivo em disco fica reescrito em ordem crescente de
