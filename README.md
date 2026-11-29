@@ -346,6 +346,40 @@ Cada sentido tem sua própria Árvore B+. Para listar os jogos de um pedido, `li
 - *Alteração:* ao alterar um pedido, as associações são sincronizadas (removidas do arquivo e dos dois índices, regravadas com a nova quantidade, ou incluídas se o jogo existir), e o pedido não pode ficar sem jogos. Alterar um jogo não afeta as associações, que guardam o `idJogo` (imutável) e a cópia de título e preço da compra; o mesmo vale para a ordenação externa de `jogos.db`.  
 - *Exclusão:* excluir um pedido exclui em cascata todas as suas associações (arquivo e índices). Excluir um jogo preserva os itens dos pedidos já feitos como histórico de compra (com título e preço copiados), e a interface avisa quantos pedidos contêm o jogo. O jogo excluído não pode mais entrar em pedidos novos ou alterados.
 
+## 15. Compactação e backup (Fase IV)
+
+O grupo escolheu o **LZW**. Ele lê a entrada uma única vez e não precisa gravar nenhuma tabela no arquivo compactado (o descompressor reconstrói o dicionário sozinho). Além disso, aproveita sequências repetidas (nomes, dígitos de CPF e telefone, os zeros dos campos numéricos), enquanto o Huffman só aproveita a frequência de cada byte isolado.
+
+### 15.1 Algoritmo (`model/LZW.java`)
+
+- O dicionário começa com as 256 sequências de um byte (códigos 0 a 255).
+- Os códigos têm largura variável, de 9 a 16 bits. A largura é a quantidade de bits do próximo código livre. O descompressor, que está sempre uma entrada atrás, usa o próximo código livre + 1, e assim os dois lados ficam sincronizados.
+- Quando chega a 65 536 entradas, o dicionário para de crescer.
+- O descompressor trata o caso especial em que recebe o código que ainda está sendo criado (`anterior + primeiro byte de anterior`).
+
+### 15.2 Backup (`model/Backup.java`)
+
+Todos os arquivos de `dados/` (dados e índices, em todas as subpastas) são concatenados num pacote, e o pacote inteiro é compactado de uma só vez. Isso deixa o LZW aproveitar as repetições entre arquivos parecidos. O resultado é **um único arquivo** `.lzw`:
+
+| Campo | Tipo | Conteúdo |
+|---|---|---|
+| Assinatura | 4 bytes | `LZWB` |
+| Versão | `int` | 1 |
+| Tamanho original | `int` | bytes do pacote antes da compactação |
+| CRC32 | `long` | soma de verificação do pacote original |
+| Dados | bytes | códigos LZW |
+
+Pacote: `int` com a quantidade de arquivos e, para cada arquivo, o caminho relativo (`writeUTF`), o tamanho (`int`) e os bytes.
+
+### 15.3 Restauração
+
+1. Lê o backup, confere a assinatura e a versão, descompacta e confere o CRC32. Se qualquer verificação falhar, **nada é alterado em disco**.
+2. Grava cada arquivo do pacote na pasta `dados/`, sobrescrevendo no lugar (`RandomAccessFile.setLength(0)` seguido de `write`).
+3. Remove os arquivos de `dados/` que não existiam no momento do backup, para que a pasta fique idêntica à da época do backup.
+4. Recria a tela do administrador. Os DAOs guardam estado em memória (por exemplo, o diretório do hash extensível) e por isso precisam reabrir os arquivos restaurados.
+
+Na interface, as duas operações ficam no menu **Backup** da tela do Admin ("Fazer backup (LZW)..." e "Restaurar backup..."). Ao terminar o backup, o sistema mostra o tamanho original, o tamanho compactado e a taxa de redução.
+
 ## Tecnologias utilizadas
 
 - Java 8 ou superior
@@ -368,10 +402,12 @@ Cada sentido tem sua própria Árvore B+. Para listar os jogos de um pedido, `li
 │   ├── Jogo.java e JogoDAO.java
 │   ├── Cupom.java e CupomDAO.java
 │   ├── Pedido.java e PedidoDAO.java
-│   └── PedidoJogo.java e PedidoJogoDAO.java   # relacionamento N:N
+│   ├── PedidoJogo.java e PedidoJogoDAO.java   # relacionamento N:N
+│   ├── LZW.java                   # compactação/descompactação LZW (Fase IV)
+│   └── Backup.java                # backup completo de dados/ num único .lzw e restauração
 ├── ui/                            # interface definitiva (Swing)
 │   ├── MainUI.java                # ponto de entrada: escolha de perfil
-│   ├── TelaPrincipal.java         # perfil Admin: 4 abas
+│   ├── TelaPrincipal.java         # perfil Admin: 4 abas + menu Backup
 │   ├── TelaCliente.java           # perfil Cliente: só Pedidos
 │   ├── ClientePanel.java e ClienteFormDialog.java
 │   ├── JogoPanel.java e JogoFormDialog.java
