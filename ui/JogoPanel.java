@@ -1,21 +1,25 @@
 package ui;
 
+import java.awt.*;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
 import model.Jogo;
 import model.JogoDAO;
 import model.PedidoJogo;
 import model.PedidoJogoDAO;
-
-import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
-import java.awt.*;
-import java.util.ArrayList;
-import java.util.List;
 
 public class JogoPanel extends JPanel {
     private final JogoDAO jogoDAO;
     private final PedidoJogoDAO pedidoJogoDAO;
     private final DefaultTableModel modeloTabela;
     private final JTable tabela;
+
+    // Libera os arquivos abertos pelos DAOs deste painel.
+    public void fechar() {
+        UiUtil.fechar(jogoDAO, pedidoJogoDAO);
+    }
 
     public JogoPanel() throws Exception {
         jogoDAO = new JogoDAO();
@@ -34,6 +38,7 @@ public class JogoPanel extends JPanel {
         JButton btnEditar = new JButton("Editar");
         JButton btnExcluir = new JButton("Excluir");
         JButton btnBuscarId = new JButton("Buscar por ID");
+        JButton btnPesquisarTexto = new JButton("Pesquisar texto (KMP)");
         JButton btnOrdenar = new JButton("Ordenar por preço");
         JButton btnAtualizar = new JButton("Atualizar lista");
         JButton btnPedidosDoJogo = new JButton("Ver pedidos do jogo");
@@ -45,14 +50,16 @@ public class JogoPanel extends JPanel {
         btnEditar.addActionListener(e -> editar());
         btnExcluir.addActionListener(e -> excluir());
         btnBuscarId.addActionListener(e -> buscarPorId());
+        btnPesquisarTexto.addActionListener(e -> pesquisarPorPadrao());
         btnOrdenar.addActionListener(e -> ordenarPorPreco());
         btnAtualizar.addActionListener(e -> recarregar());
 
-        JPanel botoes = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel botoes = new JPanel(new GridLayout(0, 3, 4, 4)); // 3 por linha: numa linha só, 9 botões não cabem em 820 px
         botoes.add(btnAdicionar);
         botoes.add(btnEditar);
         botoes.add(btnExcluir);
         botoes.add(btnBuscarId);
+        botoes.add(btnPesquisarTexto);
         botoes.add(btnOrdenar);
         botoes.add(btnAtualizar);
         botoes.add(btnPedidosDoJogo);
@@ -177,6 +184,42 @@ public class JogoPanel extends JPanel {
             UiUtil.erro(this, "ID inválido", "Digite um número inteiro.");
         } catch (Exception ex) {
             UiUtil.erro(this, "Erro ao buscar jogo", ex);
+        }
+    }
+
+    /** Pesquisa por padrão textual (KMP) no título ou na desenvolvedora; o resultado fica na tabela. */
+    private void pesquisarPorPadrao() {
+        JTextField campoPadrao = new JTextField(20);
+        JComboBox<JogoDAO.CampoTexto> comboCampo = new JComboBox<>(JogoDAO.CampoTexto.values());
+        JPanel formulario = new JPanel(new GridLayout(0, 1, 4, 4));
+        formulario.add(new JLabel("Padrão a procurar:"));
+        formulario.add(campoPadrao);
+        formulario.add(new JLabel("Campo:"));
+        formulario.add(comboCampo);
+
+        int opcao = JOptionPane.showConfirmDialog(this, formulario, "Pesquisar jogos (KMP)",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (opcao != JOptionPane.OK_OPTION) return;
+
+        String padrao = campoPadrao.getText().trim(); // espaço sobrando nas pontas impediria o casamento
+        if (padrao.isEmpty()) {
+            UiUtil.erro(this, "Padrão vazio", "Digite o texto a ser procurado.");
+            return;
+        }
+        JogoDAO.CampoTexto campo = (JogoDAO.CampoTexto) comboCampo.getSelectedItem();
+
+        try {
+            JogoDAO.ResultadoPesquisa r = jogoDAO.pesquisarPorPadrao(padrao, campo);
+            modeloTabela.setRowCount(0);
+            for (Jogo j : r.jogos) adicionarLinha(j);
+            UiUtil.info(this, "Pesquisa (KMP)", String.format(
+                    "Padrão \"%s\" no campo %s.%n%n" +
+                    "Jogos encontrados: %d de %d%n" +
+                    "Comparações de caracteres: %d%n%n" +
+                    "Use \"Atualizar lista\" para voltar a ver todos os jogos.",
+                    padrao, campo, r.jogos.size(), r.registrosVerificados, r.comparacoes));
+        } catch (Exception ex) {
+            UiUtil.erro(this, "Erro na pesquisa", ex);
         }
     }
 

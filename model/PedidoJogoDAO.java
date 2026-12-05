@@ -17,7 +17,7 @@ import java.util.ArrayList;
  *
  * Nenhuma operação daqui depende de o jogo ainda existir em jogos.db.
  */
-public class PedidoJogoDAO {
+public class PedidoJogoDAO implements AutoCloseable {
     private Arquivo<PedidoJogo> arqItens;
     private ArvoreBMais indicePedido;
     private ArvoreBMais indiceJogo;
@@ -126,5 +126,13 @@ public class PedidoJogoDAO {
             indicePedido.remover(item.getIdPedido(), endereco);
             indiceJogo.remover(item.getIdJogo(), endereco);
         }
+    }
+
+    // Fecha os arquivos de dados e índices abertos por este DAO
+    @Override
+    public void close() throws Exception {
+        arqItens.close();
+        indicePedido.close();
+        indiceJogo.close();
     }
 }

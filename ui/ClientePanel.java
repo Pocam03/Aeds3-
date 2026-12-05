@@ -1,17 +1,21 @@
 package ui;
 
-import model.Cliente;
-import model.ClienteDAO;
-
-import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.time.format.DateTimeFormatter;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import model.Cliente;
+import model.ClienteDAO;
 
 public class ClientePanel extends JPanel {
     private final ClienteDAO clienteDAO;
     private final DefaultTableModel modeloTabela;
     private final JTable tabela;
+
+    //Libera os arquivos abertos pelo DAO deste painel
+    public void fechar() {
+        UiUtil.fechar(clienteDAO);
+    }
 
     public ClientePanel() throws Exception {
         clienteDAO = new ClienteDAO();

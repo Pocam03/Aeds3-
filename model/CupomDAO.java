@@ -3,7 +3,7 @@ package model;
 import java.io.File;
 import java.util.ArrayList;
 
-public class CupomDAO {
+public class CupomDAO implements AutoCloseable {
     private Arquivo<Cupom> arqCupons;
     private HashExtensivel indiceId; // índice de hash extensível para busca direta por PK (Cupom.id)
 
@@ -64,5 +64,12 @@ public class CupomDAO {
 
     public ArrayList<Cupom> listarCupons() throws Exception {
         return arqCupons.readAll();
+    }
+
+    //Fecha os arquivos de dados e índices abertos por este DAO.
+    @Override
+    public void close() throws Exception {
+        arqCupons.close();
+        indiceId.close();
     }
 }

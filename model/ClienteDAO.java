@@ -3,7 +3,7 @@ package model;
 import java.io.File;
 import java.util.ArrayList;
 
-public class ClienteDAO {
+public class ClienteDAO implements AutoCloseable {
     private Arquivo<Cliente> arqClientes;
     private HashExtensivel indiceId; // índice de hash extensível para busca direta por PK (Cliente.id)
 
@@ -65,5 +65,12 @@ public class ClienteDAO {
 
     public ArrayList<Cliente> listarClientes() throws Exception {
         return arqClientes.readAll();
+    }
+
+    // Fecha os arquivos de dados e índices abertos por este DAO.
+    @Override
+    public void close() throws Exception {
+        arqClientes.close();
+        indiceId.close();
     }
 }

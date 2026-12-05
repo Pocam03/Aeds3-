@@ -1,11 +1,10 @@
 package ui;
 
-import model.*;
-
-import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.util.ArrayList;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import model.*;
 
 /**
  * Espelha MenuPedidos.menu(boolean admin) do console: Admin pode buscar,
@@ -21,6 +20,11 @@ public class PedidoPanel extends JPanel {
     private final CupomDAO cupomDAO;
     private final DefaultTableModel modeloTabela;
     private final JTable tabela;
+
+    // Libera os arquivos abertos pelos DAOs deste painel
+    public void fechar() {
+        UiUtil.fechar(pedidoDAO, clienteDAO, jogoDAO, cupomDAO);
+    }
 
     public PedidoPanel(boolean admin) throws Exception {
         this.admin = admin;
