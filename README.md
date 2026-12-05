@@ -1,3 +1,6 @@
+# Link video e relatório TP-4
+https://drive.google.com/drive/folders/1Fz3WP3QUg8wIJF43MMyrm0mvV3K_wu7Z?usp=sharing
+
 # Loja de Jogos: Trabalho Prático de AED III
 
 > Sistema acadêmico de gerenciamento de clientes, jogos, cupons e pedidos, desenvolvido em Java com persistência própria em arquivos binários, índices em disco (Hash Extensível e Árvore B+) e interface gráfica em Swing.
